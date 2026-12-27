@@ -1,5 +1,5 @@
 <template>
-  <div class="page">
+  <div class="page" v-loading="pageLoading">
     <div class="page-head">
       <div>
         <h1 class="page-title">预警</h1>
@@ -102,6 +102,7 @@ const hint = ref('大多数 PB 不是 TikTok Ads 推广，只入库不发送。�
 const promotions = ref([])
 const failAlerts = ref([])
 const missingOfferIdAlerts = ref([])
+const pageLoading = ref(true)
 const options = ref({
   finalAdvertisers: [],
   trafficTypes: [],
@@ -110,13 +111,18 @@ const options = ref({
 })
 
 onMounted(async () => {
-  options.value = await fetchOptions()
-  promotions.value = await fetchPromotions()
-  const alerts = await fetchAlerts()
-  failAlerts.value = alerts.syncFailAlerts || []
-  missingOfferIdAlerts.value = alerts.promotionMissingOfferIdAlerts || []
-  if (alerts.hint) {
-    hint.value = alerts.hint
+  pageLoading.value = true
+  try {
+    options.value = await fetchOptions()
+    promotions.value = await fetchPromotions()
+    const alerts = await fetchAlerts()
+    failAlerts.value = alerts.syncFailAlerts || []
+    missingOfferIdAlerts.value = alerts.promotionMissingOfferIdAlerts || []
+    if (alerts.hint) {
+      hint.value = alerts.hint
+    }
+  } finally {
+    pageLoading.value = false
   }
 })
 
@@ -130,6 +136,10 @@ function goFailed(syncFailReason) {
 </script>
 
 <style scoped>
+.page {
+  min-height: 360px;
+}
+
 .panel .page-hint {
   margin-bottom: 16px;
 }

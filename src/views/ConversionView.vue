@@ -30,12 +30,12 @@
         </el-select>
         <el-date-picker v-model="filters.conversionStartDate" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
         <el-date-picker v-model="filters.conversionEndDate" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" />
-        <el-button type="primary" @click="search(1)">查询</el-button>
+        <el-button type="primary" :loading="listLoading" @click="search(1)">查询</el-button>
       </div>
     </div>
 
-    <div class="panel">
-    <el-table :data="conversions" stripe @row-click="openDetail">
+    <div class="panel" v-loading="listLoading">
+    <el-table :data="conversions" stripe empty-text="没有符合条件的 PB 记录" @row-click="openDetail">
       <el-table-column prop="conversionId" label="conversion_id" min-width="120" show-overflow-tooltip />
       <el-table-column prop="orderId" label="order_id" min-width="110" show-overflow-tooltip />
       <el-table-column prop="offerName" label="offer" min-width="120" show-overflow-tooltip />
@@ -79,6 +79,7 @@
     </div>
 
     <el-drawer v-model="detailVisible" title="PB 详情" size="520px">
+      <div v-loading="detailLoading" class="detail-body">
       <el-descriptions v-if="detail" :column="1" border>
         <el-descriptions-item label="event_id">{{ detail.eventId || '-' }}</el-descriptions-item>
         <el-descriptions-item label="conversion_id">{{ detail.conversionId }}</el-descriptions-item>
@@ -106,6 +107,7 @@
         <el-descriptions-item label="入库时间">{{ formatTime(detail.createdAt) }}</el-descriptions-item>
         <el-descriptions-item label="发送成功时间">{{ formatTime(detail.syncedAt) }}</el-descriptions-item>
       </el-descriptions>
+      </div>
     </el-drawer>
   </div>
 </template>
@@ -141,28 +143,46 @@ const conversions = ref([])
 const totalCount = ref(0)
 const pageNumber = ref(1)
 const pageSize = 20
+const listLoading = ref(true)
 const detailVisible = ref(false)
+const detailLoading = ref(false)
 const detail = ref(null)
 
 onMounted(async () => {
-  options.value = await fetchOptions()
-  await search(1)
+  listLoading.value = true
+  try {
+    options.value = await fetchOptions()
+    await search(1)
+  } finally {
+    listLoading.value = false
+  }
 })
 
 async function search(nextPage) {
   pageNumber.value = nextPage
-  const response = await fetchConversions({
-    ...filters,
-    pageNumber: pageNumber.value,
-    pageSize
-  })
-  conversions.value = response.conversions || []
-  totalCount.value = response.totalCount || 0
+  listLoading.value = true
+  try {
+    const response = await fetchConversions({
+      ...filters,
+      pageNumber: pageNumber.value,
+      pageSize
+    })
+    conversions.value = response.conversions || []
+    totalCount.value = response.totalCount || 0
+  } finally {
+    listLoading.value = false
+  }
 }
 
 async function openDetail(row) {
-  detail.value = await fetchConversion(row.id)
   detailVisible.value = true
+  detail.value = null
+  detailLoading.value = true
+  try {
+    detail.value = await fetchConversion(row.id)
+  } finally {
+    detailLoading.value = false
+  }
 }
 
 function formatCurrency(row) {
@@ -200,5 +220,9 @@ function formatSaleAmount(row) {
 <style scoped>
 .el-table {
   cursor: pointer;
+}
+
+.detail-body {
+  min-height: 240px;
 }
 </style>

@@ -8,8 +8,8 @@
       <el-button type="primary" @click="dialogVisible = true">新建联盟密钥</el-button>
     </div>
 
-    <div class="panel">
-    <el-table :data="clients" stripe>
+    <div class="panel" v-loading="listLoading">
+    <el-table :data="clients" stripe empty-text="还没有联盟密钥">
       <el-table-column prop="id" label="ID" min-width="140" />
       <el-table-column prop="accessKeyMasked" label="access_key" min-width="140" />
       <el-table-column label="渠道" min-width="140">
@@ -28,9 +28,9 @@
       </el-table-column>
       <el-table-column label="操作" min-width="180">
         <template #default="{ row }">
-          <el-button type="primary" link @click="openDetail(row)">查看</el-button>
-          <el-button v-if="row.status === 'active'" type="danger" link @click="changeStatus(row, 'disabled')">停用</el-button>
-          <el-button v-else type="primary" link @click="changeStatus(row, 'active')">启用</el-button>
+          <el-button type="primary" link :loading="detailLoading && detailClientId === row.id" @click="openDetail(row)">查看</el-button>
+          <el-button v-if="row.status === 'active'" type="danger" link :loading="statusChangingId === row.id" @click="changeStatus(row, 'disabled')">停用</el-button>
+          <el-button v-else type="primary" link :loading="statusChangingId === row.id" @click="changeStatus(row, 'active')">启用</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -64,11 +64,13 @@
     </el-dialog>
 
     <el-dialog v-model="detailVisible" title="联盟密钥详情" width="760px">
+      <div v-loading="detailLoading" class="detail-body">
       <p>{{ detail.hint }}</p>
       <p>access_key</p>
       <div class="copy-box">{{ detail.accessKey }}</div>
       <p>Involve PB 地址</p>
       <div class="copy-box">{{ detail.postbackUrl }}</div>
+      </div>
       <template #footer>
         <el-button @click="copyValue(detail.accessKey, '已复制 access_key')">复制 key</el-button>
         <el-button type="primary" @click="copyValue(detail.postbackUrl, '已复制 PB 地址')">复制 PB 地址</el-button>
@@ -88,21 +90,35 @@ const options = ref({
   apiClientStatuses: []
 })
 const clients = ref([])
+const listLoading = ref(true)
 const dialogVisible = ref(false)
 const createdVisible = ref(false)
 const saving = ref(false)
 const channel = ref('involve_postback')
 const created = ref({})
 const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detailClientId = ref(null)
+const statusChangingId = ref(null)
 const detail = ref({})
 
 onMounted(async () => {
-  options.value = await fetchOptions()
-  await reload()
+  listLoading.value = true
+  try {
+    options.value = await fetchOptions()
+    await reload()
+  } finally {
+    listLoading.value = false
+  }
 })
 
 async function reload() {
-  clients.value = await fetchApiClients()
+  listLoading.value = true
+  try {
+    clients.value = await fetchApiClients()
+  } finally {
+    listLoading.value = false
+  }
 }
 
 async function submit() {
@@ -118,16 +134,29 @@ async function submit() {
 }
 
 async function openDetail(row) {
-  detail.value = await fetchApiClient(row.id)
   detailVisible.value = true
+  detail.value = {}
+  detailClientId.value = row.id
+  detailLoading.value = true
+  try {
+    detail.value = await fetchApiClient(row.id)
+  } finally {
+    detailLoading.value = false
+    detailClientId.value = null
+  }
 }
 
 async function changeStatus(row, status) {
   const action = status === 'disabled' ? '停用' : '启用'
   await ElMessageBox.confirm(`确认${action}这个联盟密钥？`, '确认操作')
-  const result = await updateApiClientStatus(row.id, status)
-  ElMessage.success(result.hint || `已${action}`)
-  await reload()
+  statusChangingId.value = row.id
+  try {
+    const result = await updateApiClientStatus(row.id, status)
+    ElMessage.success(result.hint || `已${action}`)
+    await reload()
+  } finally {
+    statusChangingId.value = null
+  }
 }
 
 async function copyValue(value, message) {
@@ -135,4 +164,10 @@ async function copyValue(value, message) {
   ElMessage.success(message)
 }
 </script>
+
+<style scoped>
+.detail-body {
+  min-height: 180px;
+}
+</style>
 

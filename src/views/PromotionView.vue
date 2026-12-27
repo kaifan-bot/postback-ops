@@ -8,8 +8,8 @@
       <el-button type="primary" @click="openCreate()">新增推广</el-button>
     </div>
 
-    <div class="panel">
-    <el-table :data="promotions" stripe>
+    <div class="panel" v-loading="listLoading">
+    <el-table :data="promotions" stripe empty-text="还没有配置推广">
       <el-table-column prop="channelUser" label="channel_user" min-width="140" />
       <el-table-column prop="offerId" label="offer_id" min-width="120" />
       <el-table-column label="最终广告主" min-width="140">
@@ -139,6 +139,7 @@ const options = ref({
   affiliateSubMeanings: []
 })
 const promotions = ref([])
+const listLoading = ref(true)
 const dialogVisible = ref(false)
 const resultVisible = ref(false)
 const editing = ref(false)
@@ -176,21 +177,31 @@ const tokenHint = computed(() => {
 })
 
 onMounted(async () => {
-  options.value = await fetchOptions()
-  await reload()
-  if (route.query.channelUser) {
-    const channelUser = String(route.query.channelUser)
-    const existing = promotions.value.find((item) => item.channelUser === channelUser)
-    if (existing) {
-      openEdit(existing)
-    } else {
-      openCreate(channelUser)
+  listLoading.value = true
+  try {
+    options.value = await fetchOptions()
+    await reload()
+    if (route.query.channelUser) {
+      const channelUser = String(route.query.channelUser)
+      const existing = promotions.value.find((item) => item.channelUser === channelUser)
+      if (existing) {
+        openEdit(existing)
+      } else {
+        openCreate(channelUser)
+      }
     }
+  } finally {
+    listLoading.value = false
   }
 })
 
 async function reload() {
-  promotions.value = await fetchPromotions()
+  listLoading.value = true
+  try {
+    promotions.value = await fetchPromotions()
+  } finally {
+    listLoading.value = false
+  }
 }
 
 function emptyForm() {
