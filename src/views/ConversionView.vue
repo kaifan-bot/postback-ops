@@ -1,0 +1,204 @@
+<template>
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">PB 记录</h1>
+        <p class="page-hint">这里查看已经入库的 Involve 回传。枚举筛选只能从选项里选，避免填错状态码。</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="filter-grid">
+        <el-input v-model="filters.conversionId" placeholder="conversion_id" clearable style="width: 180px" />
+        <el-input v-model="filters.orderId" placeholder="order_id" clearable style="width: 180px" />
+        <el-input v-model="filters.channelUser" placeholder="channel_user" clearable style="width: 160px" />
+        <el-input v-model="filters.offerName" placeholder="offer 名称" clearable style="width: 160px" />
+        <el-select v-model="filters.involveStatus" placeholder="Involve 状态" clearable style="width: 150px">
+          <el-option v-for="item in options.involveStatuses" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="filters.syncStatus" placeholder="TikTok 回传状态" clearable style="width: 160px">
+          <el-option v-for="item in options.syncStatuses" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="filters.clickMatchStatus" placeholder="点击匹配结果" clearable style="width: 180px">
+          <el-option v-for="item in options.clickMatchStatuses" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="filters.syncSkipReason" placeholder="跳过原因" clearable style="width: 180px">
+          <el-option v-for="item in options.syncSkipReasons" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-select v-model="filters.syncFailReason" placeholder="失败原因" clearable style="width: 180px">
+          <el-option v-for="item in options.syncFailReasons" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-date-picker v-model="filters.conversionStartDate" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
+        <el-date-picker v-model="filters.conversionEndDate" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" />
+        <el-button type="primary" @click="search(1)">查询</el-button>
+      </div>
+    </div>
+
+    <div class="panel">
+    <el-table :data="conversions" stripe @row-click="openDetail">
+      <el-table-column prop="conversionId" label="conversion_id" min-width="120" show-overflow-tooltip />
+      <el-table-column prop="orderId" label="order_id" min-width="110" show-overflow-tooltip />
+      <el-table-column prop="offerName" label="offer" min-width="120" show-overflow-tooltip />
+      <el-table-column prop="channelUser" label="channel_user" min-width="110" show-overflow-tooltip />
+      <el-table-column label="Involve 状态" min-width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusTagType(row.status)" effect="plain">{{ optionLabel(options.involveStatuses, row.status) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="佣金" min-width="110">
+        <template #default="{ row }">{{ formatCommission(row) }}</template>
+      </el-table-column>
+      <el-table-column label="币种" min-width="80">
+        <template #default="{ row }">{{ formatCurrency(row) }}</template>
+      </el-table-column>
+      <el-table-column label="回传状态" min-width="90">
+        <template #default="{ row }">
+          <el-tag :type="statusTagType(row.syncStatus)" effect="plain">{{ optionLabel(options.syncStatuses, row.syncStatus) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="失败/跳过原因" min-width="120" show-overflow-tooltip>
+        <template #default="{ row }">
+          {{ row.syncFailReason ? optionLabel(options.syncFailReasons, row.syncFailReason) : optionLabel(options.syncSkipReasons, row.syncSkipReason) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="转化时间" min-width="170">
+        <template #default="{ row }">{{ formatTime(row.datetimeConversion) }}</template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pager">
+      <el-pagination
+        background
+        layout="total, prev, pager, next"
+        :total="totalCount"
+        :page-size="pageSize"
+        :current-page="pageNumber"
+        @current-change="search"
+      />
+    </div>
+    </div>
+
+    <el-drawer v-model="detailVisible" title="PB 详情" size="520px">
+      <el-descriptions v-if="detail" :column="1" border>
+        <el-descriptions-item label="event_id">{{ detail.eventId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="conversion_id">{{ detail.conversionId }}</el-descriptions-item>
+        <el-descriptions-item label="order_id">{{ detail.orderId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="offer">{{ detail.offerName || '-' }} / {{ detail.offerId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="Involve 状态">{{ detail.status }}</el-descriptions-item>
+        <el-descriptions-item label="佣金">{{ formatCommission(detail) }}</el-descriptions-item>
+        <el-descriptions-item label="成交额">{{ formatSaleAmount(detail) }}</el-descriptions-item>
+        <el-descriptions-item label="币种">{{ detail.conversionCurrency || (detail.payoutLocal == null ? 'USD' : '-') }}</el-descriptions-item>
+        <el-descriptions-item label="channel_user">{{ detail.channelUser || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="aff_sub">{{ detail.affiliateSub1 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="aff_sub2">{{ detail.affiliateSub2 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="aff_sub3">{{ detail.affiliateSub3 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="aff_sub4">{{ detail.affiliateSub4 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="adv_sub2">{{ detail.advertiserSub2 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="点击匹配">{{ optionLabel(options.clickMatchStatuses, detail.clickMatchStatus) }}</el-descriptions-item>
+        <el-descriptions-item label="click_id">{{ detail.clickId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="ttclid">{{ detail.tiktokClickId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="回传状态">{{ optionLabel(options.syncStatuses, detail.syncStatus) }}</el-descriptions-item>
+        <el-descriptions-item label="跳过原因">{{ optionLabel(options.syncSkipReasons, detail.syncSkipReason) }}</el-descriptions-item>
+        <el-descriptions-item label="失败原因">{{ optionLabel(options.syncFailReasons, detail.syncFailReason) }}</el-descriptions-item>
+        <el-descriptions-item label="失败说明">{{ detail.syncFailDetail || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="冲正 conversion_id">{{ detail.reversedByConversionId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="转化时间">{{ formatTime(detail.datetimeConversion) }}</el-descriptions-item>
+        <el-descriptions-item label="入库时间">{{ formatTime(detail.createdAt) }}</el-descriptions-item>
+        <el-descriptions-item label="发送成功时间">{{ formatTime(detail.syncedAt) }}</el-descriptions-item>
+      </el-descriptions>
+    </el-drawer>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { fetchConversion, fetchConversions, fetchOptions } from '../api/admin'
+import { formatTime, optionLabel, statusTagType } from '../utils/labels'
+
+const route = useRoute()
+const options = ref({
+  involveStatuses: [],
+  syncStatuses: [],
+  clickMatchStatuses: [],
+  syncSkipReasons: [],
+  syncFailReasons: []
+})
+const filters = reactive({
+  conversionId: '',
+  orderId: '',
+  offerName: '',
+  channelUser: '',
+  involveStatus: '',
+  syncStatus: route.query.syncStatus || '',
+  clickMatchStatus: '',
+  syncSkipReason: '',
+  syncFailReason: route.query.syncFailReason || '',
+  conversionStartDate: '',
+  conversionEndDate: ''
+})
+const conversions = ref([])
+const totalCount = ref(0)
+const pageNumber = ref(1)
+const pageSize = 20
+const detailVisible = ref(false)
+const detail = ref(null)
+
+onMounted(async () => {
+  options.value = await fetchOptions()
+  await search(1)
+})
+
+async function search(nextPage) {
+  pageNumber.value = nextPage
+  const response = await fetchConversions({
+    ...filters,
+    pageNumber: pageNumber.value,
+    pageSize
+  })
+  conversions.value = response.conversions || []
+  totalCount.value = response.totalCount || 0
+}
+
+async function openDetail(row) {
+  detail.value = await fetchConversion(row.id)
+  detailVisible.value = true
+}
+
+function formatCurrency(row) {
+  if (!row) {
+    return '-'
+  }
+  return row.conversionCurrency || (row.payoutLocal == null ? 'USD' : '-')
+}
+
+function formatCommission(row) {
+  if (!row) {
+    return '-'
+  }
+  const amount = row.payoutLocal ?? row.usdPayout
+  if (amount == null) {
+    return '-'
+  }
+  const currency = row.conversionCurrency || (row.payoutLocal == null ? 'USD' : '')
+  return currency ? `${amount} ${currency}` : String(amount)
+}
+
+function formatSaleAmount(row) {
+  if (!row) {
+    return '-'
+  }
+  const amount = row.saleAmountLocal ?? row.usdSaleAmount
+  if (amount == null) {
+    return '-'
+  }
+  const currency = row.conversionCurrency || (row.saleAmountLocal == null ? 'USD' : '')
+  return currency ? `${amount} ${currency}` : String(amount)
+}
+</script>
+
+<style scoped>
+.el-table {
+  cursor: pointer;
+}
+</style>
