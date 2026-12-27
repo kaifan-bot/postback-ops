@@ -30,6 +30,10 @@ export function optionHint(options, value) {
   return matched ? matched.hint : ''
 }
 
+export function todayInShanghai() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+}
+
 export function formatTime(value) {
   if (!value) {
     return '-'

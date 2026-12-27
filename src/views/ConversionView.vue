@@ -116,7 +116,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchConversion, fetchConversions, fetchOptions } from '../api/admin'
-import { formatTime, optionLabel, statusTagType } from '../utils/labels'
+import { formatTime, optionLabel, statusTagType, todayInShanghai } from '../utils/labels'
 
 const route = useRoute()
 const options = ref({
@@ -126,6 +126,7 @@ const options = ref({
   syncSkipReasons: [],
   syncFailReasons: []
 })
+const today = todayInShanghai()
 const filters = reactive({
   conversionId: '',
   orderId: '',
@@ -136,8 +137,8 @@ const filters = reactive({
   clickMatchStatus: '',
   syncSkipReason: '',
   syncFailReason: route.query.syncFailReason || '',
-  conversionStartDate: '',
-  conversionEndDate: ''
+  conversionStartDate: today,
+  conversionEndDate: today
 })
 const conversions = ref([])
 const totalCount = ref(0)
