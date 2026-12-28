@@ -1,9 +1,17 @@
 <template>
   <div class="page">
-    <div class="page-head">
+    <div class="page-head conversion-head">
       <div>
         <h1 class="page-title">PB 记录</h1>
         <p class="page-hint">这里查看已经入库的 Involve 回传。枚举筛选只能从选项里选，避免填错状态码。</p>
+      </div>
+      <div class="time-filters">
+        <el-select v-model="filters.conversionTimeZone" placeholder="时区" style="width: 110px" @change="changeTimeZone">
+          <el-option v-for="item in options.conversionTimeZones" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-date-picker v-model="filters.conversionStartDate" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" style="width: 150px" />
+        <el-date-picker v-model="filters.conversionEndDate" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" style="width: 150px" />
+        <el-button type="primary" :loading="listLoading" @click="search(1)">查询</el-button>
       </div>
     </div>
 
@@ -28,12 +36,6 @@
         <el-select v-model="filters.syncFailReason" placeholder="失败原因" clearable style="width: 180px">
           <el-option v-for="item in options.syncFailReasons" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-select v-model="filters.conversionTimeZone" placeholder="时区" style="width: 120px" @change="changeTimeZone">
-          <el-option v-for="item in options.conversionTimeZones" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <el-date-picker v-model="filters.conversionStartDate" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
-        <el-date-picker v-model="filters.conversionEndDate" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" />
-        <el-button type="primary" :loading="listLoading" @click="search(1)">查询</el-button>
       </div>
     </div>
 
@@ -242,6 +244,20 @@ function formatSaleAmount(row) {
 </script>
 
 <style scoped>
+.conversion-head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.time-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
 .el-table {
   cursor: pointer;
 }
