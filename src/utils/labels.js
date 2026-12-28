@@ -30,11 +30,19 @@ export function optionHint(options, value) {
   return matched ? matched.hint : ''
 }
 
-export function todayInShanghai() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
+export function timeZoneId(conversionTimeZone) {
+  return conversionTimeZone === 'UTC+0' ? 'UTC' : 'Asia/Shanghai'
 }
 
-export function formatTime(value) {
+export function todayInTimeZone(conversionTimeZone) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timeZoneId(conversionTimeZone) }).format(new Date())
+}
+
+export function todayInShanghai() {
+  return todayInTimeZone('UTC+8')
+}
+
+export function formatTime(value, conversionTimeZone) {
   if (!value) {
     return '-'
   }
@@ -43,7 +51,22 @@ export function formatTime(value) {
     return value
   }
   const pad = (number) => String(number).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  if (!conversionTimeZone) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZoneId(conversionTimeZone),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(date)
+  const partValue = (type) => parts.find((part) => part.type === type)?.value || ''
+  const hour = partValue('hour') === '24' ? '00' : partValue('hour')
+  return `${partValue('year')}-${partValue('month')}-${partValue('day')} ${hour}:${partValue('minute')}:${partValue('second')}`
 }
 
 export async function copyText(text) {

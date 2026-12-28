@@ -28,6 +28,9 @@
         <el-select v-model="filters.syncFailReason" placeholder="失败原因" clearable style="width: 180px">
           <el-option v-for="item in options.syncFailReasons" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
+        <el-select v-model="filters.conversionTimeZone" placeholder="时区" style="width: 120px" @change="changeTimeZone">
+          <el-option v-for="item in options.conversionTimeZones" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
         <el-date-picker v-model="filters.conversionStartDate" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
         <el-date-picker v-model="filters.conversionEndDate" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" />
         <el-button type="primary" :loading="listLoading" @click="search(1)">查询</el-button>
@@ -61,8 +64,8 @@
           {{ row.syncFailReason ? optionLabel(options.syncFailReasons, row.syncFailReason) : optionLabel(options.syncSkipReasons, row.syncSkipReason) }}
         </template>
       </el-table-column>
-      <el-table-column label="转化时间" min-width="170">
-        <template #default="{ row }">{{ formatTime(row.datetimeConversion) }}</template>
+      <el-table-column :label="`转化时间（${filters.conversionTimeZone}）`" min-width="190">
+        <template #default="{ row }">{{ formatTime(row.datetimeConversion, filters.conversionTimeZone) }}</template>
       </el-table-column>
     </el-table>
 
@@ -103,9 +106,9 @@
         <el-descriptions-item label="失败原因">{{ optionLabel(options.syncFailReasons, detail.syncFailReason) }}</el-descriptions-item>
         <el-descriptions-item label="失败说明">{{ detail.syncFailDetail || '-' }}</el-descriptions-item>
         <el-descriptions-item label="冲正 conversion_id">{{ detail.reversedByConversionId || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="转化时间">{{ formatTime(detail.datetimeConversion) }}</el-descriptions-item>
-        <el-descriptions-item label="入库时间">{{ formatTime(detail.createdAt) }}</el-descriptions-item>
-        <el-descriptions-item label="发送成功时间">{{ formatTime(detail.syncedAt) }}</el-descriptions-item>
+        <el-descriptions-item :label="`转化时间（${filters.conversionTimeZone}）`">{{ formatTime(detail.datetimeConversion, filters.conversionTimeZone) }}</el-descriptions-item>
+        <el-descriptions-item :label="`入库时间（${filters.conversionTimeZone}）`">{{ formatTime(detail.createdAt, filters.conversionTimeZone) }}</el-descriptions-item>
+        <el-descriptions-item :label="`发送成功时间（${filters.conversionTimeZone}）`">{{ formatTime(detail.syncedAt, filters.conversionTimeZone) }}</el-descriptions-item>
       </el-descriptions>
       </div>
     </el-drawer>
@@ -116,17 +119,19 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchConversion, fetchConversions, fetchOptions } from '../api/admin'
-import { formatTime, optionLabel, statusTagType, todayInShanghai } from '../utils/labels'
+import { formatTime, optionLabel, statusTagType, todayInTimeZone } from '../utils/labels'
 
 const route = useRoute()
 const options = ref({
+  conversionTimeZones: [],
   involveStatuses: [],
   syncStatuses: [],
   clickMatchStatuses: [],
   syncSkipReasons: [],
   syncFailReasons: []
 })
-const today = todayInShanghai()
+const defaultTimeZone = 'UTC+8'
+const today = todayInTimeZone(defaultTimeZone)
 const filters = reactive({
   conversionId: '',
   orderId: '',
@@ -137,9 +142,11 @@ const filters = reactive({
   clickMatchStatus: '',
   syncSkipReason: '',
   syncFailReason: route.query.syncFailReason || '',
+  conversionTimeZone: defaultTimeZone,
   conversionStartDate: today,
   conversionEndDate: today
 })
+let previousToday = today
 const conversions = ref([])
 const totalCount = ref(0)
 const pageNumber = ref(1)
@@ -153,11 +160,27 @@ onMounted(async () => {
   listLoading.value = true
   try {
     options.value = await fetchOptions()
+    if (!options.value.conversionTimeZones || options.value.conversionTimeZones.length === 0) {
+      options.value.conversionTimeZones = [
+        { value: 'UTC+8', label: 'UTC+8' },
+        { value: 'UTC+0', label: 'UTC+0' }
+      ]
+    }
     await search(1)
   } finally {
     listLoading.value = false
   }
 })
+
+function changeTimeZone() {
+  const nextToday = todayInTimeZone(filters.conversionTimeZone)
+  if (filters.conversionStartDate === previousToday && filters.conversionEndDate === previousToday) {
+    filters.conversionStartDate = nextToday
+    filters.conversionEndDate = nextToday
+  }
+  previousToday = nextToday
+  search(1)
+}
 
 async function search(nextPage) {
   pageNumber.value = nextPage
