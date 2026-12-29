@@ -53,6 +53,9 @@
       <el-table-column label="佣金" min-width="110">
         <template #default="{ row }">{{ formatCommission(row) }}</template>
       </el-table-column>
+      <el-table-column label="美元佣金" min-width="110">
+        <template #default="{ row }">{{ formatUsdCommission(row) }}</template>
+      </el-table-column>
       <el-table-column label="币种" min-width="80">
         <template #default="{ row }">{{ formatCurrency(row) }}</template>
       </el-table-column>
@@ -72,6 +75,10 @@
     </el-table>
 
     <div class="pager">
+      <div class="usd-total">
+        当前筛选美元佣金合计：{{ formatUsdPayoutTotal(usdPayoutTotal) }}
+        <span v-if="missingUsdPayoutCount > 0" class="usd-total-missing">另有 {{ missingUsdPayoutCount }} 条没有美元佣金，未计入合计</span>
+      </div>
       <el-pagination
         background
         layout="total, prev, pager, next"
@@ -92,6 +99,7 @@
         <el-descriptions-item label="offer">{{ detail.offerName || '-' }} / {{ detail.offerId || '-' }}</el-descriptions-item>
         <el-descriptions-item label="Involve 状态">{{ detail.status }}</el-descriptions-item>
         <el-descriptions-item label="佣金">{{ formatCommission(detail) }}</el-descriptions-item>
+        <el-descriptions-item label="美元佣金">{{ formatUsdCommission(detail) }}</el-descriptions-item>
         <el-descriptions-item label="成交额">{{ formatSaleAmount(detail) }}</el-descriptions-item>
         <el-descriptions-item label="币种">{{ detail.conversionCurrency || (detail.payoutLocal == null ? 'USD' : '-') }}</el-descriptions-item>
         <el-descriptions-item label="channel_user">{{ detail.channelUser || '-' }}</el-descriptions-item>
@@ -151,6 +159,8 @@ const filters = reactive({
 let previousToday = today
 const conversions = ref([])
 const totalCount = ref(0)
+const usdPayoutTotal = ref(0)
+const missingUsdPayoutCount = ref(0)
 const pageNumber = ref(1)
 const pageSize = 20
 const listLoading = ref(true)
@@ -195,6 +205,8 @@ async function search(nextPage) {
     })
     conversions.value = response.conversions || []
     totalCount.value = response.totalCount || 0
+    usdPayoutTotal.value = response.usdPayoutTotal ?? 0
+    missingUsdPayoutCount.value = response.missingUsdPayoutCount || 0
   } finally {
     listLoading.value = false
   }
@@ -230,6 +242,20 @@ function formatCommission(row) {
   return currency ? `${amount} ${currency}` : String(amount)
 }
 
+function formatUsdCommission(row) {
+  if (!row || row.usdPayout == null) {
+    return '-'
+  }
+  return `${row.usdPayout} USD`
+}
+
+function formatUsdPayoutTotal(amount) {
+  if (amount == null) {
+    return '0 USD'
+  }
+  return `${amount} USD`
+}
+
 function formatSaleAmount(row) {
   if (!row) {
     return '-'
@@ -256,6 +282,24 @@ function formatSaleAmount(row) {
   align-items: center;
   justify-content: flex-end;
   margin-left: auto;
+}
+
+.pager {
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.usd-total {
+  color: var(--ops-text);
+  font-weight: 600;
+}
+
+.usd-total-missing {
+  margin-left: 8px;
+  color: var(--ops-muted);
+  font-weight: 400;
 }
 
 .el-table {
