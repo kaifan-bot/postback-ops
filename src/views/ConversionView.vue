@@ -21,6 +21,7 @@
         <el-input v-model="filters.orderId" placeholder="order_id" clearable style="width: 180px" />
         <el-input v-model="filters.channelUser" placeholder="channel_user" clearable style="width: 160px" />
         <el-input v-model="filters.offerName" placeholder="offer 名称" clearable style="width: 160px" />
+        <el-input v-model="filters.offerId" placeholder="offer_id" clearable style="width: 140px" />
         <el-select v-model="filters.involveStatus" placeholder="Involve 状态" clearable style="width: 150px">
           <el-option v-for="item in options.involveStatuses" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
@@ -44,6 +45,7 @@
       <el-table-column prop="conversionId" label="conversion_id" min-width="120" show-overflow-tooltip />
       <el-table-column prop="orderId" label="order_id" min-width="110" show-overflow-tooltip />
       <el-table-column prop="offerName" label="offer" min-width="120" show-overflow-tooltip />
+      <el-table-column prop="offerId" label="offer_id" min-width="100" show-overflow-tooltip />
       <el-table-column prop="channelUser" label="channel_user" min-width="110" show-overflow-tooltip />
       <el-table-column label="Involve 状态" min-width="100">
         <template #default="{ row }">
@@ -150,6 +152,7 @@ const filters = reactive({
   conversionId: '',
   orderId: '',
   offerName: '',
+  offerId: '',
   channelUser: '',
   involveStatus: '',
   syncStatus: route.query.syncStatus || '',
