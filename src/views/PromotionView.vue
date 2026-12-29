@@ -100,7 +100,16 @@
           <div class="field-hint">启用时必填。发送 Purchase 时用这个 pixel。</div>
         </el-form-item>
         <el-form-item label="TikTok token" prop="tiktokAccessToken">
-          <el-input v-model="form.tiktokAccessToken" type="password" show-password :placeholder="editing ? '不改请留空' : '这条推广自己的 Access Token'" />
+          <el-input
+            v-model="form.tiktokAccessToken"
+            type="password"
+            show-password
+            autocomplete="new-password"
+            name="promotion-tiktok-access-token"
+            :readonly="tokenFieldReadonly"
+            :placeholder="editing ? '不改请留空' : '这条推广自己的 Access Token'"
+            @focus="tokenFieldReadonly = false"
+          />
           <div class="field-hint">{{ tokenHint }}</div>
         </el-form-item>
         <el-form-item label="备注">
@@ -148,6 +157,7 @@ const saveResult = ref({})
 const formRef = ref()
 const form = reactive(emptyForm())
 const tokenAlreadyConfigured = ref(false)
+const tokenFieldReadonly = ref(true)
 
 const rules = computed(() => ({
   channelUser: [{ required: true, message: '请填写 channel_user', trigger: 'blur' }],
@@ -214,7 +224,7 @@ function emptyForm() {
     landingUrlTemplate: '',
     affiliateSub2Meaning: 'campaign_info',
     affiliateSub3Meaning: 'click_id',
-    affiliateSub4Meaning: 'unused',
+    affiliateSub4Meaning: 'device_advertising_id',
     tiktokAdvertiserId: '',
     tiktokEventSourceId: '',
     tiktokAccessToken: '',
@@ -225,6 +235,7 @@ function emptyForm() {
 function openCreate(channelUser) {
   editing.value = false
   tokenAlreadyConfigured.value = false
+  tokenFieldReadonly.value = true
   const presetChannelUser = typeof channelUser === 'string' ? channelUser : ''
   Object.assign(form, emptyForm(), { channelUser: presetChannelUser })
   dialogVisible.value = true
@@ -234,6 +245,7 @@ function openCreate(channelUser) {
 function openEdit(row) {
   editing.value = true
   tokenAlreadyConfigured.value = Boolean(row.tiktokAccessTokenConfigured)
+  tokenFieldReadonly.value = true
   Object.assign(form, emptyForm(), row, { tiktokAccessToken: '' })
   dialogVisible.value = true
   clearFormValidate()

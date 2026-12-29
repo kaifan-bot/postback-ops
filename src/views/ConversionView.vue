@@ -107,7 +107,11 @@
         <el-descriptions-item label="aff_sub2">{{ detail.affiliateSub2 || '-' }}</el-descriptions-item>
         <el-descriptions-item label="aff_sub3">{{ detail.affiliateSub3 || '-' }}</el-descriptions-item>
         <el-descriptions-item label="aff_sub4">{{ detail.affiliateSub4 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="adv_sub">{{ detail.advertiserSub1 || '-' }}</el-descriptions-item>
         <el-descriptions-item label="adv_sub2">{{ detail.advertiserSub2 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="adv_sub3">{{ detail.advertiserSub3 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="adv_sub4">{{ detail.advertiserSub4 || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="adv_sub5">{{ detail.advertiserSub5 || '-' }}</el-descriptions-item>
         <el-descriptions-item label="点击匹配">{{ optionLabel(options.clickMatchStatuses, detail.clickMatchStatus) }}</el-descriptions-item>
         <el-descriptions-item label="click_id">{{ detail.clickId || '-' }}</el-descriptions-item>
         <el-descriptions-item label="ttclid">{{ detail.tiktokClickId || '-' }}</el-descriptions-item>

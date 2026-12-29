@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <section class="login-brand">
-      <div class="brand-mark">BD</div>
+      <img class="brand-mark" src="/plutodesk.png" alt="" />
       <h1>回传运营台</h1>
       <p>管理 Involve 回传、TikTok 推广和发送预警。</p>
       <ul>
@@ -75,14 +75,9 @@ async function submit() {
 }
 
 .brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: #1677ff;
-  font-weight: 700;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 .login-brand h1 {

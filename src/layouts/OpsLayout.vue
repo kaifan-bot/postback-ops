@@ -2,7 +2,7 @@
   <el-container class="layout">
     <el-aside width="232px" class="aside">
       <div class="brand">
-        <span class="brand-mark">BD</span>
+        <img class="brand-mark" src="/plutodesk.png" alt="" />
         <div>
           <div class="brand-name">回传运营台</div>
           <div class="brand-sub">Postback Ops</div>
@@ -88,15 +88,9 @@ function logout() {
 }
 
 .brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
-  background: var(--ops-primary);
-  font-size: 12px;
-  font-weight: 700;
+  object-fit: contain;
 }
 
 .brand-name {
